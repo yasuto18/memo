@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="思考メモ">
+  <title>思考メモ | ファクト・抽象化・転用</title>
+  <style>
+    :root {
+      --paper: #F5F2EB;
+      --paper-card: #FCFBF7;
+      --ink: #1C1B19;
+      --ink-sub: #6B675E;
+      --line: #D8D2C5;
+      --line-dark: #2B2926;
+      --accent: #1B365D;      /* 万年筆の藍 */
+      --accent-red: #9E2A2B;  /* 朱色 */
+      --bg-active: #EAE5D9;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0 !important; /* 角丸を完全に排除 */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      padding-bottom: 76px;
+    }
+
+    /* ヘッダー */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--paper);
+      border-bottom: 2px solid var(--line-dark);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--line-dark);
+      color: var(--ink);
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: var(--bg-active);
+    }
+
+    /* メインコンテナ */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* フォーム部品（ノート風） */
+    .field-group {
+      margin-bottom: 20px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 2px;
+    }
+
+    .field-label .req {
+      color: var(--accent-red);
+      font-size: 11px;
+    }
+
+    input[type="date"],
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background-color: var(--paper-card);
+      border: 1px solid var(--line);
+      border-bottom: 1px solid var(--line-dark);
+      color: var(--ink);
+      font-size: 16px; /* iPhoneズーム防止 */
+      font-family: inherit;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: none;
+      line-height: 1.7;
+      background-image: linear-gradient(transparent 95%, #EBE6DC 95%);
+      background-size: 100% 27.2px;
+      background-attachment: local;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+    }
+
+    /* タグ選択 */
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag-btn {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      color: var(--ink-sub);
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tag-btn.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* アクションボタン */
+    .btn-primary {
+      width: 100%;
+      background-color: var(--ink);
+      color: #FFFFFF;
+      border: 1px solid var(--ink);
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+
+    .btn-primary:active {
+      opacity: 0.85;
+    }
+
+    .btn-primary:disabled {
+      background-color: var(--ink-sub);
+      border-color: var(--ink-sub);
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background-color: transparent;
+      color: var(--accent-red);
+      border: 1px solid var(--accent-red);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-sub {
+      background-color: var(--paper-card);
+      color: var(--ink);
+      border: 1px solid var(--line-dark);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* メモカード（ノートの一頁風） */
+    .memo-card {
+      background-color: var(--paper-card);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      padding: 14px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .memo-card.incomplete {
+      border-left-color: var(--accent-red);
+    }
+
+    .memo-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-sub);
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 4px;
+    }
+
+    .memo-tag {
+      border: 1px solid var(--line-dark);
+      padding: 1px 6px;
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .memo-section {
+      margin-bottom: 8px;
+    }
+
+    .memo-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .memo-sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      letter-spacing: 0.08em;
+    }
+
+    .memo-text {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-top: 2px;
+    }
+
+    /* フィルターバー */
+    .filter-bar {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 下部ナビゲーション */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: var(--paper);
+      border-top: 2px solid var(--line-dark);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line);
+      padding: 14px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-sub);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:last-child {
+      border-right: none;
+    }
+
+    .nav-btn.active {
+      background-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .badge {
+      background-color: var(--accent-red);
+      color: #FFFFFF;
+      font-size: 11px;
+      padding: 1px 5px;
+      font-weight: 700;
+    }
+
+    /* モーダル（編集・設定） */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 27, 25, 0.6);
+      z-index: 50;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: block;
+    }
+
+    .modal-box {
+      background: var(--paper);
+      border: 2px solid var(--line-dark);
+      max-width: 640px;
+      margin: 20px auto;
+      padding: 16px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line-dark);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .modal-footer .btn-primary {
+      flex: 1;
+    }
+
+    /* トースト通知 */
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+      border: 1px solid var(--paper);
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--ink-sub);
+      border: 1px dashed var(--line-dark);
+      font-size: 14px;
+    }
+
+    .fact-reference {
+      background: var(--bg-active);
+      border-left: 3px solid var(--ink-sub);
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>思考メモ</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnSync">同期</button>
+      <button class="icon-btn" id="btnSettings">設定</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <main>
+    <!-- 1. 書く画面 -->
+    <section id="viewWrite" class="view active">
+      <div class="field-group">
+        <div class="field-label"><span>日付</span></div>
+        <input type="date" id="inDate">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label"><span>タグ</span></div>
+        <div class="tag-list" id="writeTags"></div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <span>01. ファクト（事実・気づき）</span>
+          <span class="req">必須</span>
+        </div>
+        <textarea id="inFact" placeholder="起きた事実、見聞きしたこと、引っかかった言葉..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <span>02. 抽象化（本質・構造）</span>
+          <span>任意（あとから追記可）</span>
+        </div>
+        <textarea id="inAbstract" placeholder="なぜそうなるのか？本質・法則は何か？"></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <span>03. 転用（アクション・応用）</span>
+          <span>任意（あとから追記可）</span>
+        </div>
+        <textarea id="inApply" placeholder="自分の仕事や日常にどう活かすか？"></textarea>
+      </div>
+
+      <button class="btn-primary" id="btnSaveNew">記録する</button>
+    </section>
+
+    <!-- 2. 深掘り（未完了）画面 -->
+    <section id="viewDeepen" class="view">
+      <div id="deepenList"></div>
+    </section>
+
+    <!-- 3. 履歴画面 -->
+    <section id="viewHistory" class="view">
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="キーワードで絞り込み...">
+        <div class="tag-list" id="filterTags"></div>
+      </div>
+      <div id="historyList"></div>
+    </section>
+  </main>
+
+  <!-- 下部ナビ -->
+  <nav>
+    <button class="nav-btn active" data-target="viewWrite">書く</button>
+    <button class="nav-btn" data-target="viewDeepen">
+      深掘り <span class="badge" id="incompleteBadge" style="display:none;">0</span>
+    </button>
+    <button class="nav-btn" data-target="viewHistory">履歴</button>
+  </nav>
+
+  <!-- 編集・深掘りモーダル -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="editModalTitle">メモの深掘り・編集</h2>
+        <button class="icon-btn" id="btnCloseEdit">閉じる</button>
+      </div>
+      <input type="hidden" id="editId">
+      <div class="field-group">
+        <div class="field-label"><span>日付</span></div>
+        <input type="date" id="editDate">
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>タグ</span></div>
+        <div class="tag-list" id="editTags"></div>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>01. ファクト</span><span class="req">必須</span></div>
+        <textarea id="editFact"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>02. 抽象化</span></div>
+        <textarea id="editAbstract" placeholder="本質・構造を言語化する"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>03. 転用</span></div>
+        <textarea id="editApply" placeholder="具体的なアクション・応用先"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="btnDeleteMemo">削除</button>
+        <button class="btn-primary" id="btnUpdateMemo">更新する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>接続設定</h2>
+        <button class="icon-btn" id="btnCloseSettings">閉じる</button>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>GAS ウェブアプリURL</span></div>
+        <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span>合言葉（トークン）</span></div>
+        <input type="password" id="cfgToken" placeholder="Code.gsに設定したSECRET_TOKEN">
+      </div>
+      <button class="btn-primary" id="btnSaveSettings">設定を保存</button>
+    </div>
+  </div>
+
+  <script>
+    const TAGS = ["仕事", "読書", "ニュース", "動画", "日常", "アイディア", "その他"];
+    const STORAGE_KEY_CFG = "shiko_memo_cfg";
+    const STORAGE_KEY_DRAFT = "shiko_memo_draft";
+    const STORAGE_KEY_CACHE = "shiko_memo_cache";
+
+    let memos = [];
+    let selectedWriteTag = "";
+    let selectedEditTag = "";
+    let selectedFilterTag = "";
+
+    // DOM要素
+    const $ = id => document.getElementById(id);
+
+    // 初期化
+    document.addEventListener("DOMContentLoaded", () => {
+      initDate();
+      renderTagButtons("writeTags", TAGS, t => { selectedWriteTag = t; saveDraft(); });
+      renderTagButtons("editTags", TAGS, t => { selectedEditTag = t; });
+      renderTagButtons("filterTags", ["すべて", ...TAGS], t => {
+        selectedFilterTag = (t === "すべて") ? "" : t;
+        renderLists();
+      }, true);
+
+      loadDraft();
+      setupAutoResize();
+      bindEvents();
+
+      const cfg = getConfig();
+      if (!cfg.url || !cfg.token) {
+        openModal("settingsModal");
+      } else {
+        loadCache();
+        fetchMemos();
+      }
+    });
+
+    function initDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      $("inDate").value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function renderTagButtons(containerId, list, onSelect, defaultFirst = false) {
+      const container = $(containerId);
+      container.innerHTML = "";
+      list.forEach((tag, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tag-btn" + (defaultFirst && idx === 0 ? " selected" : "");
+        btn.textContent = tag;
+        btn.addEventListener("click", () => {
+          const isAlready = btn.classList.contains("selected");
+          container.querySelectorAll(".tag-btn").forEach(b => b.classList.remove("selected"));
+          if (!isAlready || defaultFirst) {
+            btn.classList.add("selected");
+            onSelect(tag);
+          } else {
+            onSelect("");
+          }
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function setSelectedTagUI(containerId, tagValue) {
+      $(containerId).querySelectorAll(".tag-btn").forEach(btn => {
+        btn.classList.toggle("selected", btn.textContent === tagValue);
+      });
+    }
+
+    // テキストエリア自動拡張
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.max(96, el.scrollHeight) + "px";
+    }
+
+    function setupAutoResize() {
+      document.querySelectorAll("textarea").forEach(ta => {
+        ta.addEventListener("input", () => autoResize(ta));
+      });
+    }
+
+    // 下書き保存・復元
+    function saveDraft() {
+      const draft = {
+        tag: selectedWriteTag,
+        fact: $("inFact").value,
+        abstract: $("inAbstract").value,
+        apply: $("inApply").value
+      };
+      localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(draft));
+    }
+
+    function loadDraft() {
+      try {
+        const draft = JSON.parse(localStorage.getItem(STORAGE_KEY_DRAFT));
+        if (!draft) return;
+        selectedWriteTag = draft.tag || "";
+        setSelectedTagUI("writeTags", selectedWriteTag);
+        $("inFact").value = draft.fact || "";
+        $("inAbstract").value = draft.abstract || "";
+        $("inApply").value = draft.apply || "";
+        ["inFact", "inAbstract", "inApply"].forEach(id => autoResize($(id)));
+      } catch (e) {}
+    }
+
+    function clearDraft() {
+      localStorage.removeItem(STORAGE_KEY_DRAFT);
+      selectedWriteTag = "";
+      setSelectedTagUI("writeTags", "");
+      $("inFact").value = "";
+      $("inAbstract").value = "";
+      $("inApply").value = "";
+      ["inFact", "inAbstract", "inApply"].forEach(id => autoResize($(id)));
+      initDate();
+    }
+
+    // 設定管理
+    function getConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_CFG)) || {};
+      } catch (e) { return {}; }
+    }
+
+    // キャッシュ
+    function loadCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_CACHE));
+        if (Array.isArray(cached)) {
+          memos = cached;
+          renderLists();
+        }
+      } catch (e) {}
+    }
+
+    // イベント登録
+    function bindEvents() {
+      // タブ切替
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+          btn.classList.add("active");
+          $(btn.dataset.target).classList.add("active");
+          window.scrollTo(0, 0);
+        });
+      });
+
+      // 下書き自動保存
+      ["inFact", "inAbstract", "inApply"].forEach(id => {
+        $(id).addEventListener("input", saveDraft);
+      });
+
+      // 新規保存
+      $("btnSaveNew").addEventListener("click", createMemo);
+
+      // 同期
+      $("btnSync").addEventListener("click", () => fetchMemos(true));
+
+      // 設定モーダル
+      $("btnSettings").addEventListener("click", () => {
+        const cfg = getConfig();
+        $("cfgUrl").value = cfg.url || "";
+        $("cfgToken").value = cfg.token || "";
+        openModal("settingsModal");
+      });
+      $("btnCloseSettings").addEventListener("click", () => closeModal("settingsModal"));
+      $("btnSaveSettings").addEventListener("click", () => {
+        const url = $("cfgUrl").value.trim();
+        const token = $("cfgToken").value.trim();
+        if (!url || !token) return showToast("URLと合言葉を入力してください");
+        localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify({ url, token }));
+        closeModal("settingsModal");
+        showToast("設定を保存しました");
+        fetchMemos(true);
+      });
+
+      // 編集モーダル
+      $("btnCloseEdit").addEventListener("click", () => closeModal("editModal"));
+      $("btnUpdateMemo").addEventListener("click", updateMemo);
+      $("btnDeleteMemo").addEventListener("click", deleteMemo);
+
+      // 検索
+      $("searchInput").addEventListener("input", renderLists);
+    }
+
+    // API通信
+    async function fetchMemos(showFeedback = false) {
+      const cfg = getConfig();
+      if (!cfg.url || !cfg.token) return;
+      $("btnSync").textContent = "同期中";
+      try {
+        const res = await fetch(`${cfg.url}?token=${encodeURIComponent(cfg.token)}`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          memos = json.data || [];
+          localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(memos));
+          renderLists();
+          if (showFeedback) showToast("スプレッドシートと同期しました");
+        } else {
+          showToast(json.message || "取得エラー");
+        }
+      } catch (err) {
+        showToast("通信エラーが発生しました");
+      } finally {
+        $("btnSync").textContent = "同期";
+      }
+    }
+
+    async function postApi(payload) {
+      const cfg = getConfig();
+      if (!cfg.url || !cfg.token) {
+        openModal("settingsModal");
+        throw new Error("未設定");
+      }
+      const res = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, token: cfg.token })
+      });
+      return await res.json();
+    }
+
+    async function createMemo() {
+      const fact = $("inFact").value.trim();
+      if (!fact) return showToast("ファクトを入力してください");
+
+      const btn = $("btnSaveNew");
+      btn.disabled = true;
+      btn.textContent = "保存中...";
+
+      try {
+        const res = await postApi({
+          action: "create",
+          date: $("inDate").value,
+          tag: selectedWriteTag,
+          fact: fact,
+          abstract: $("inAbstract").value.trim(),
+          apply: $("inApply").value.trim()
+        });
+        if (res.status === "ok") {
+          clearDraft();
+          showToast(res.memoStatus === "完了" ? "3項目すべて記録しました" : "ファクトを記録しました（深掘りへ追加）");
+          fetchMemos();
+        } else {
+          showToast(res.message || "保存に失敗しました");
+        }
+      } catch (e) {
+        showToast("通信エラーが発生しました");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "記録する";
+      }
+    }
+
+    async function updateMemo() {
+      const fact = $("editFact").value.trim();
+      if (!fact) return showToast("ファクトは必須です");
+
+      const btn = $("btnUpdateMemo");
+      btn.disabled = true;
+      btn.textContent = "更新中...";
+
+      try {
+        const res = await postApi({
+          action: "update",
+          id: $("editId").value,
+          date: $("editDate").value,
+          tag: selectedEditTag,
+          fact: fact,
+          abstract: $("editAbstract").value.trim(),
+          apply: $("editApply").value.trim()
+        });
+        if (res.status === "ok") {
+          closeModal("editModal");
+          showToast("メモを更新しました");
+          fetchMemos();
+        } else {
+          showToast(res.message || "更新に失敗しました");
+        }
+      } catch (e) {
+        showToast("通信エラーが発生しました");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "更新する";
+      }
+    }
+
+    async function deleteMemo() {
+      if (!confirm("このメモを削除しますか？")) return;
+      const btn = $("btnDeleteMemo");
+      btn.disabled = true;
+      try {
+        const res = await postApi({ action: "delete", id: $("editId").value });
+        if (res.status === "ok") {
+          closeModal("editModal");
+          showToast("削除しました");
+          fetchMemos();
+        } else {
+          showToast(res.message || "削除に失敗しました");
+        }
+      } catch (e) {
+        showToast("通信エラーが発生しました");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // 一覧描画
+    function renderLists() {
+      const incomplete = memos.filter(m => m.status !== "完了");
+      const badge = $("incompleteBadge");
+      if (incomplete.length > 0) {
+        badge.style.display = "inline-block";
+        badge.textContent = incomplete.length;
+      } else {
+        badge.style.display = "none";
+      }
+
+      // 深掘りリスト
+      const deepenEl = $("deepenList");
+      if (incomplete.length === 0) {
+        deepenEl.innerHTML = `<div class="empty-state">深掘り待ちのメモはありません。</div>`;
+      } else {
+        deepenEl.innerHTML = "";
+        incomplete.forEach(m => deepenEl.appendChild(createMemoCard(m)));
+      }
+
+      // 履歴リスト
+      const keyword = $("searchInput").value.trim().toLowerCase();
+      const filtered = memos.filter(m => {
+        if (selectedFilterTag && m.tag !== selectedFilterTag) return false;
+        if (keyword) {
+          const text = `${m.fact} ${m.abstract} ${m.apply} ${m.tag}`.toLowerCase();
+          if (!text.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      const historyEl = $("historyList");
+      if (filtered.length === 0) {
+        historyEl.innerHTML = `<div class="empty-state">該当するメモがありません。</div>`;
+      } else {
+        historyEl.innerHTML = "";
+        filtered.forEach(m => historyEl.appendChild(createMemoCard(m)));
+      }
+    }
+
+    function createMemoCard(m) {
+      const card = document.createElement("div");
+      card.className = "memo-card" + (m.status !== "完了" ? " incomplete" : "");
+
+      let html = `
+        <div class="memo-meta">
+          <span>${escapeHtml(m.date)}</span>
+          <div>
+            ${m.tag ? `<span class="memo-tag">${escapeHtml(m.tag)}</span>` : ""}
+            <span style="margin-left:6px; color:${m.status === "完了" ? "var(--accent)" : "var(--accent-red)"}">${escapeHtml(m.status)}</span>
+          </div>
+        </div>
+        <div class="memo-section">
+          <div class="memo-sec-title">FACT</div>
+          <div class="memo-text">${escapeHtml(m.fact)}</div>
+        </div>
+      `;
+
+      if (m.abstract) {
+        html += `
+          <div class="memo-section">
+            <div class="memo-sec-title">ABSTRACT</div>
+            <div class="memo-text">${escapeHtml(m.abstract)}</div>
+          </div>
+        `;
+      }
+      if (m.apply) {
+        html += `
+          <div class="memo-section">
+            <div class="memo-sec-title">APPLY</div>
+            <div class="memo-text">${escapeHtml(m.apply)}</div>
+          </div>
+        `;
+      }
+
+      card.innerHTML = html;
+      card.addEventListener("click", () => openEditModal(m));
+      return card;
+    }
+
+    function openEditModal(m) {
+      $("editId").value = m.id;
+      $("editDate").value = m.date;
+      selectedEditTag = m.tag || "";
+      setSelectedTagUI("editTags", selectedEditTag);
+      $("editFact").value = m.fact;
+      $("editAbstract").value = m.abstract;
+      $("editApply").value = m.apply;
+      openModal("editModal");
+      ["editFact", "editAbstract", "editApply"].forEach(id => autoResize($(id)));
+    }
+
+    function openModal(id) { $(id).classList.add("open"); }
+    function closeModal(id) { $(id).classList.remove("open"); }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
